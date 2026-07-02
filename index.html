@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מעקב שעות עבודה</title>
+<style>
+  :root{
+    --bg: #10201c;
+    --panel: #16302a;
+    --panel-2: #1c3a32;
+    --line: #2a4a41;
+    --text: #eef4f1;
+    --muted: #93b3a8;
+    --gold: #d9a441;
+    --gold-dim: #a67d34;
+    --danger: #e0665a;
+    --mono: 'Courier New', ui-monospace, monospace;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family: 'Segoe UI', Arial, sans-serif;
+    padding:24px 16px 80px;
+    min-height:100vh;
+  }
+  .wrap{max-width:900px;margin:0 auto;}
+  header{
+    display:flex;justify-content:space-between;align-items:flex-end;
+    border-bottom:1px solid var(--line);
+    padding-bottom:16px;margin-bottom:24px;
+    flex-wrap:wrap;gap:12px;
+  }
+  h1{font-size:22px;margin:0;letter-spacing:.5px;}
+  h1 span{color:var(--gold);}
+  .sub{color:var(--muted);font-size:13px;margin-top:4px;}
+  .month-picker{
+    display:flex;align-items:center;gap:8px;
+    background:var(--panel);border:1px solid var(--line);
+    border-radius:8px;padding:6px 10px;
+  }
+  .month-picker button{
+    background:none;border:none;color:var(--gold);cursor:pointer;
+    font-size:16px;padding:2px 8px;border-radius:4px;
+  }
+  .month-picker button:hover{background:var(--panel-2);}
+  .month-picker .label{font-family:var(--mono);font-size:15px;min-width:110px;text-align:center;}
+
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:18px;
+    margin-bottom:20px;
+  }
+  .card h2{font-size:14px;margin:0 0 14px;color:var(--muted);font-weight:600;letter-spacing:.3px;}
+
+  .form-grid{
+    display:grid;
+    grid-template-columns: 1.2fr 1fr 0.8fr 0.8fr 0.7fr 1.5fr auto;
+    gap:10px;
+    align-items:end;
+  }
+  @media (max-width:800px){
+    .form-grid{grid-template-columns: 1fr 1fr;}
+  }
+  .field label{display:block;font-size:11px;color:var(--muted);margin-bottom:5px;}
+  .field input, .field select{
+    width:100%;
+    background:var(--bg);
+    border:1px solid var(--line);
+    color:var(--text);
+    border-radius:6px;
+    padding:8px 10px;
+    font-size:14px;
+    font-family:inherit;
+  }
+  .field input:focus, .field select:focus{outline:none;border-color:var(--gold-dim);}
+  .btn{
+    background:var(--gold);
+    color:#1a1207;
+    border:none;
+    border-radius:6px;
+    padding:9px 16px;
+    font-size:14px;
+    font-weight:700;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .btn:hover{background:#e3b45c;}
+  .btn:disabled{opacity:.5;cursor:default;}
+  .btn.secondary{
+    background:transparent;
+    border:1px solid var(--gold-dim);
+    color:var(--gold);
+  }
+  .btn.secondary:hover{background:rgba(217,164,65,.1);}
+  .btn.small{padding:5px 10px;font-size:12px;}
+
+  table{width:100%;border-collapse:collapse;font-size:14px;}
+  thead th{
+    text-align:right;
+    color:var(--muted);
+    font-weight:600;
+    font-size:11px;
+    padding:6px 8px;
+    border-bottom:1px solid var(--line);
+  }
+  tbody td{
+    padding:9px 8px;
+    border-bottom:1px solid rgba(255,255,255,.04);
+    vertical-align:middle;
+  }
+  tbody tr:hover{background:rgba(255,255,255,.02);}
+  .num{font-family:var(--mono);}
+  .del-btn{
+    background:none;border:none;color:var(--danger);
+    cursor:pointer;font-size:13px;opacity:.6;
+  }
+  .del-btn:hover{opacity:1;}
+
+  .summary{
+    display:grid;
+    grid-template-columns: repeat(3,1fr);
+    gap:14px;
+    margin-bottom:20px;
+  }
+  @media (max-width:640px){.summary{grid-template-columns:1fr;}}
+  .stat{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:16px 18px;
+  }
+  .stat .label{font-size:11px;color:var(--muted);margin-bottom:6px;}
+  .stat .value{font-family:var(--mono);font-size:24px;color:var(--gold);}
+  .stat .value.small{font-size:16px;color:var(--text);}
+
+  .by-client{margin-top:6px;}
+  .by-client-row{
+    display:flex;justify-content:space-between;
+    font-size:13px;padding:6px 0;
+    border-bottom:1px solid rgba(255,255,255,.04);
+  }
+  .by-client-row:last-child{border-bottom:none;}
+  .by-client-row .name{color:var(--text);}
+  .by-client-row .amt{font-family:var(--mono);color:var(--muted);}
+
+  .empty{color:var(--muted);font-size:13px;padding:20px 0;text-align:center;}
+  .toolbar{display:flex;justify-content:space-between;gap:8px;margin-top:12px;flex-wrap:wrap;}
+  .footer-note{color:var(--muted);font-size:11px;text-align:center;margin-top:30px;}
+  .loading{color:var(--muted);font-size:13px;padding:40px;text-align:center;}
+
+  /* Login screen */
+  .login-wrap{
+    max-width:360px;margin:80px auto;
+    background:var(--panel);border:1px solid var(--line);
+    border-radius:12px;padding:28px;
+  }
+  .login-wrap h1{text-align:center;margin-bottom:6px;}
+  .login-wrap .sub{text-align:center;margin-bottom:24px;}
+  .login-field{margin-bottom:12px;}
+  .login-field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;}
+  .login-field input{
+    width:100%;background:var(--bg);border:1px solid var(--line);
+    color:var(--text);border-radius:6px;padding:10px 12px;font-size:14px;
+  }
+  .login-actions{display:flex;flex-direction:column;gap:8px;margin-top:16px;}
+  .login-error{color:var(--danger);font-size:13px;margin-top:10px;text-align:center;min-height:16px;}
+  .switch-mode{text-align:center;margin-top:14px;font-size:12px;color:var(--muted);}
+  .switch-mode a{color:var(--gold);cursor:pointer;text-decoration:underline;}
+  .user-bar{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);}
+  .user-bar button{background:none;border:1px solid var(--line);color:var(--muted);border-radius:6px;padding:5px 10px;cursor:pointer;font-size:12px;}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div class="loading">טוען...</div>
+</div>
+
+<!-- Firebase SDK (compat, no build step needed) -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+<script>
+// === שלב 1: הדביקי כאן את ה-firebaseConfig שקיבלת מקונסולת Firebase ===
+const firebaseConfig = {
+  apiKey: "AIzaSyBuPdojVQtiyWdM0jIf_sHHfrNJBNkz7uQ",
+  authDomain: "work-hours-bffaf.firebaseapp.com",
+  projectId: "work-hours-bffaf",
+  storageBucket: "work-hours-bffaf.firebasestorage.app",
+  messagingSenderId: "174797335596",
+  appId: "1:174797335596:web:458e4c3d8c81e8520f3589"
+};
+// =========================================================================
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+const HEB_MONTHS = ["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
+let entries = [];
+let currentMonth = new Date().getMonth();
+let currentYear = new Date().getFullYear();
+let currentUser = null;
+let loginMode = 'signin'; // 'signin' | 'signup'
+
+function uid(){ return 'e' + Date.now() + Math.random().toString(36).slice(2,7); }
+
+function parseHours(start, end){
+  if(!start || !end) return 0;
+  const [sh,sm] = start.split(':').map(Number);
+  const [eh,em] = end.split(':').map(Number);
+  let mins = (eh*60+em) - (sh*60+sm);
+  if(mins < 0) mins += 24*60;
+  return mins/60;
+}
+
+// ---------- AUTH ----------
+auth.onAuthStateChanged(user => {
+  currentUser = user;
+  if(user){
+    loadEntries();
+  } else {
+    renderLogin();
+  }
+});
+
+function renderLogin(err){
+  const app = document.getElementById('app');
+  const isSignup = loginMode === 'signup';
+  app.innerHTML = `
+    <div class="login-wrap">
+      <h1>שעות <span style="color:var(--gold)">עבודה</span></h1>
+      <div class="sub">${isSignup ? 'יצירת חשבון חדש' : 'התחברות'}</div>
+      <div class="login-field">
+        <label>אימייל</label>
+        <input type="email" id="li-email" placeholder="you@example.com">
+      </div>
+      <div class="login-field">
+        <label>סיסמה</label>
+        <input type="password" id="li-pass" placeholder="לפחות 6 תווים">
+      </div>
+      <div class="login-actions">
+        <button class="btn" onclick="handleAuth()">${isSignup ? 'צור חשבון' : 'התחברי'}</button>
+      </div>
+      <div class="login-error" id="li-error">${err||''}</div>
+      <div class="switch-mode">
+        ${isSignup
+          ? `כבר יש לך חשבון? <a onclick="loginMode='signin'; renderLogin()">התחברי כאן</a>`
+          : `משתמשת בפעם הראשונה? <a onclick="loginMode='signup'; renderLogin()">צרי חשבון</a>`}
+      </div>
+    </div>
+  `;
+}
+
+async function handleAuth(){
+  const email = document.getElementById('li-email').value.trim();
+  const pass = document.getElementById('li-pass').value;
+  if(!email || !pass){ renderLogin('נא למלא אימייל וסיסמה'); return; }
+  try{
+    if(loginMode === 'signup'){
+      await auth.createUserWithEmailAndPassword(email, pass);
+    } else {
+      await auth.signInWithEmailAndPassword(email, pass);
+    }
+  }catch(e){
+    renderLogin(translateAuthError(e));
+  }
+}
+
+function translateAuthError(e){
+  const map = {
+    'auth/email-already-in-use': 'האימייל הזה כבר רשום — נסי להתחבר במקום.',
+    'auth/invalid-email': 'כתובת אימייל לא תקינה.',
+    'auth/weak-password': 'הסיסמה חייבת להכיל לפחות 6 תווים.',
+    'auth/user-not-found': 'לא נמצא חשבון עם אימייל זה.',
+    'auth/wrong-password': 'סיסמה שגויה.',
+    'auth/invalid-credential': 'אימייל או סיסמה שגויים.'
+  };
+  return map[e.code] || 'שגיאה: ' + e.message;
+}
+
+function logout(){
+  auth.signOut();
+}
+
+// ---------- DATA ----------
+async function loadEntries(){
+  try{
+    const snap = await db.collection('entries').where('uid','==', currentUser.uid).get();
+    entries = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  }catch(e){
+    console.error(e);
+    entries = [];
+  }
+  render();
+}
+
+async function addEntry(data){
+  await db.collection('entries').add(Object.assign({uid: currentUser.uid, createdAt: Date.now()}, data));
+  await loadEntries();
+}
+
+async function deleteEntry(id){
+  await db.collection('entries').doc(id).delete();
+  await loadEntries();
+}
+
+function entriesForMonth(){
+  return entries.filter(e => {
+    const d = new Date(e.date);
+    return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
+  }).sort((a,b) => new Date(a.date) - new Date(b.date));
+}
+
+function lastClient(){
+  if(entries.length === 0) return {client:'', rate:''};
+  const sorted = [...entries].sort((a,b)=> new Date(b.date)-new Date(a.date));
+  return {client: sorted[0].client, rate: sorted[0].rate};
+}
+
+function changeMonth(delta){
+  currentMonth += delta;
+  if(currentMonth < 0){ currentMonth = 11; currentYear--; }
+  if(currentMonth > 11){ currentMonth = 0; currentYear++; }
+  render();
+}
+
+function exportCSV(){
+  const rows = entriesForMonth();
+  let csv = "\uFEFF" + "תאריך,לקוח/פרויקט,שעת התחלה,שעת סיום,שעות,תעריף,סכום,הערות\n";
+  rows.forEach(e => {
+    const hours = parseHours(e.start, e.end);
+    const amount = (hours * (parseFloat(e.rate)||0)).toFixed(2);
+    csv += [e.date, e.client, e.start||'', e.end||'', hours.toFixed(2), e.rate||'', amount, (e.notes||'').replace(/,/g,' ')].join(',') + "\n";
+  });
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `שעות-${HEB_MONTHS[currentMonth]}-${currentYear}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ---------- RENDER ----------
+function render(){
+  const app = document.getElementById('app');
+  const rows = entriesForMonth();
+  const totalHours = rows.reduce((s,e)=> s + parseHours(e.start,e.end), 0);
+  const totalAmount = rows.reduce((s,e)=> s + parseHours(e.start,e.end) * (parseFloat(e.rate)||0), 0);
+
+  const byClient = {};
+  rows.forEach(e=>{
+    const h = parseHours(e.start,e.end);
+    const amt = h * (parseFloat(e.rate)||0);
+    if(!byClient[e.client]) byClient[e.client] = {hours:0, amount:0};
+    byClient[e.client].hours += h;
+    byClient[e.client].amount += amt;
+  });
+
+  const last = lastClient();
+
+  app.innerHTML = `
+    <header>
+      <div>
+        <h1>מעקב <span>שעות עבודה</span></h1>
+        <div class="sub">מסונכרן בענן — נגישה מכל מחשב וטלפון</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
+        <div class="user-bar">
+          ${currentUser.email}
+          <button onclick="logout()">התנתקי</button>
+        </div>
+        <div class="month-picker">
+          <button onclick="changeMonth(-1)">‹</button>
+          <div class="label">${HEB_MONTHS[currentMonth]} ${currentYear}</div>
+          <button onclick="changeMonth(1)">›</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="card">
+      <h2>הוספת רישום</h2>
+      <div class="form-grid">
+        <div class="field">
+          <label>תאריך</label>
+          <input type="date" id="f-date" value="${new Date().toISOString().slice(0,10)}">
+        </div>
+        <div class="field">
+          <label>לקוח / פרויקט</label>
+          <input type="text" id="f-client" placeholder="שם הלקוח" value="${last.client||''}">
+        </div>
+        <div class="field">
+          <label>שעת התחלה</label>
+          <input type="time" id="f-start">
+        </div>
+        <div class="field">
+          <label>שעת סיום</label>
+          <input type="time" id="f-end">
+        </div>
+        <div class="field">
+          <label>תעריף לשעה</label>
+          <input type="number" id="f-rate" placeholder="₪" value="${last.rate||''}">
+        </div>
+        <div class="field">
+          <label>הערות</label>
+          <input type="text" id="f-notes" placeholder="תיאור קצר (לא חובה)">
+        </div>
+        <button class="btn" id="add-btn" onclick="handleAdd()">הוסף</button>
+      </div>
+    </div>
+
+    <div class="summary">
+      <div class="stat">
+        <div class="label">סה"כ שעות החודש</div>
+        <div class="value">${totalHours.toFixed(2)}</div>
+      </div>
+      <div class="stat">
+        <div class="label">סה"כ לחיוב</div>
+        <div class="value">₪${totalAmount.toFixed(0)}</div>
+      </div>
+      <div class="stat">
+        <div class="label">פילוח לפי לקוח</div>
+        <div class="by-client">
+          ${Object.keys(byClient).length ? Object.entries(byClient).map(([name,v])=>`
+            <div class="by-client-row">
+              <span class="name">${name || '(ללא שם)'}</span>
+              <span class="amt">${v.hours.toFixed(1)} ש' · ₪${v.amount.toFixed(0)}</span>
+            </div>
+          `).join('') : '<div class="value small">אין נתונים</div>'}
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>רישומים — ${HEB_MONTHS[currentMonth]}</h2>
+      ${rows.length ? `
+      <table>
+        <thead>
+          <tr>
+            <th>תאריך</th><th>לקוח</th><th>שעות</th><th>תעריף</th><th>סכום</th><th>הערות</th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map(e => {
+            const h = parseHours(e.start,e.end);
+            const amt = h * (parseFloat(e.rate)||0);
+            const dateLabel = new Date(e.date).toLocaleDateString('he-IL', {day:'2-digit', month:'2-digit'});
+            return `
+            <tr>
+              <td class="num">${dateLabel}</td>
+              <td>${e.client||'—'}</td>
+              <td class="num">${h.toFixed(2)}</td>
+              <td class="num">${e.rate ? '₪'+e.rate : '—'}</td>
+              <td class="num">₪${amt.toFixed(0)}</td>
+              <td>${e.notes||''}</td>
+              <td><button class="del-btn" onclick="deleteEntry('${e.id}')" title="מחק">✕</button></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+      <div class="toolbar">
+        <span></span>
+        <button class="btn secondary small" onclick="exportCSV()">ייצוא ל-CSV לחשבונית</button>
+      </div>
+      ` : `<div class="empty">אין עדיין רישומים לחודש הזה. הוסיפי למעלה.</div>`}
+    </div>
+
+    <div class="footer-note">הנתונים מסונכרנים אוטומטית בענן ונגישים מכל מכשיר שבו תתחברי עם אותו אימייל.</div>
+  `;
+}
+
+async function handleAdd(){
+  const date = document.getElementById('f-date').value;
+  const client = document.getElementById('f-client').value.trim();
+  const start = document.getElementById('f-start').value;
+  const end = document.getElementById('f-end').value;
+  const rate = document.getElementById('f-rate').value;
+  const notes = document.getElementById('f-notes').value.trim();
+
+  if(!date){ alert('נא לבחור תאריך'); return; }
+  if(!start || !end){ alert('נא למלא שעת התחלה ושעת סיום'); return; }
+
+  const btn = document.getElementById('add-btn');
+  btn.disabled = true; btn.textContent = 'שומר...';
+  try{
+    await addEntry({date, client, start, end, rate, notes});
+  } finally {
+    // render() from loadEntries already redraws the form
+  }
+}
+</script>
+</body>
+</html>
