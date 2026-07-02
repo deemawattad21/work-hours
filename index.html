@@ -253,8 +253,20 @@ function renderLogin(err){
           ? `כבר יש לך חשבון? <a onclick="loginMode='signin'; renderLogin()">התחברי כאן</a>`
           : `משתמשת בפעם הראשונה? <a onclick="loginMode='signup'; renderLogin()">צרי חשבון</a>`}
       </div>
+      ${!isSignup ? `<div class="switch-mode">שכחת סיסמה? <a onclick="handleForgotPassword()">שלחי לי קישור לאיפוס</a></div>` : ''}
     </div>
   `;
+}
+
+async function handleForgotPassword(){
+  const email = document.getElementById('li-email').value.trim();
+  if(!email){ renderLogin('נא להזין קודם את כתובת האימייל שלך בשדה למעלה, ואז ללחוץ על "שלחי לי קישור לאיפוס"'); return; }
+  try{
+    await auth.sendPasswordResetEmail(email);
+    renderLogin('נשלח מייל לאיפוס סיסמה ל-' + email + ' — בדקי גם בתיקיית הספאם.');
+  }catch(e){
+    renderLogin(translateAuthError(e));
+  }
 }
 
 async function handleAuth(){
