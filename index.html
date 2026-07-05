@@ -207,6 +207,7 @@ let currentMonth = new Date().getMonth();
 let currentYear = new Date().getFullYear();
 let currentUser = null;
 let loginMode = 'signin'; // 'signin' | 'signup'
+let editingId = null;
 
 function uid(){ return 'e' + Date.now() + Math.random().toString(36).slice(2,7); }
 
@@ -317,6 +318,23 @@ async function addEntry(data){
   await loadEntries();
 }
 
+async function updateEntry(id, data){
+  await db.collection('entries').doc(id).update(data);
+  await loadEntries();
+}
+
+function editEntry(id){
+  editingId = id;
+  render();
+  const formCard = document.getElementById('entry-form-card');
+  if(formCard) formCard.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function cancelEdit(){
+  editingId = null;
+  render();
+}
+
 async function deleteEntry(id){
   await db.collection('entries').doc(id).delete();
   await loadEntries();
@@ -376,6 +394,7 @@ function render(){
   });
 
   const last = lastClient();
+  const editing = editingId ? entries.find(e => e.id === editingId) : null;
 
   app.innerHTML = `
     <header>
@@ -396,35 +415,36 @@ function render(){
       </div>
     </header>
 
-    <div class="card">
-      <h2>הוספת רישום</h2>
+    <div class="card" id="entry-form-card">
+      <h2>${editing ? 'עריכת רישום' : 'הוספת רישום'}</h2>
       <div class="form-grid">
         <div class="field">
           <label>תאריך</label>
-          <input type="date" id="f-date" value="${new Date().toISOString().slice(0,10)}">
+          <input type="date" id="f-date" value="${editing ? editing.date : new Date().toISOString().slice(0,10)}">
         </div>
         <div class="field">
           <label>לקוח / פרויקט</label>
-          <input type="text" id="f-client" placeholder="שם הלקוח" value="${last.client||''}">
+          <input type="text" id="f-client" placeholder="שם הלקוח" value="${editing ? (editing.client||'') : (last.client||'')}">
         </div>
         <div class="field">
           <label>שעת התחלה</label>
-          <input type="time" id="f-start">
+          <input type="time" id="f-start" value="${editing ? (editing.start||'') : ''}">
         </div>
         <div class="field">
           <label>שעת סיום</label>
-          <input type="time" id="f-end">
+          <input type="time" id="f-end" value="${editing ? (editing.end||'') : ''}">
         </div>
         <div class="field">
           <label>תעריף לשעה</label>
-          <input type="number" id="f-rate" placeholder="₪" value="${last.rate||''}">
+          <input type="number" id="f-rate" placeholder="₪" value="${editing ? (editing.rate||'') : (last.rate||'')}">
         </div>
         <div class="field">
           <label>הערות</label>
-          <input type="text" id="f-notes" placeholder="תיאור קצר (לא חובה)">
+          <input type="text" id="f-notes" placeholder="תיאור קצר (לא חובה)" value="${editing ? (editing.notes||'') : ''}">
         </div>
-        <button class="btn" id="add-btn" onclick="handleAdd()">הוסף</button>
+        <button class="btn" id="add-btn" onclick="handleAdd()">${editing ? 'עדכן' : 'הוסף'}</button>
       </div>
+      ${editing ? `<div class="toolbar"><span></span><button class="btn secondary small" onclick="cancelEdit()">ביטול עריכה</button></div>` : ''}
     </div>
 
     <div class="summary">
@@ -471,7 +491,10 @@ function render(){
               <td class="num">${e.rate ? '₪'+e.rate : '—'}</td>
               <td class="num">₪${amt.toFixed(0)}</td>
               <td>${e.notes||''}</td>
-              <td><button class="del-btn" onclick="deleteEntry('${e.id}')" title="מחק">✕</button></td>
+              <td style="white-space:nowrap;">
+                <button class="del-btn" style="color:var(--gold);opacity:.8;" onclick="editEntry('${e.id}')" title="ערוך">✎</button>
+                <button class="del-btn" onclick="deleteEntry('${e.id}')" title="מחק">✕</button>
+              </td>
             </tr>`;
           }).join('')}
         </tbody>
@@ -501,7 +524,12 @@ async function handleAdd(){
   const btn = document.getElementById('add-btn');
   btn.disabled = true; btn.textContent = 'שומר...';
   try{
-    await addEntry({date, client, start, end, rate, notes});
+    if(editingId){
+      await updateEntry(editingId, {date, client, start, end, rate, notes});
+      editingId = null;
+    } else {
+      await addEntry({date, client, start, end, rate, notes});
+    }
   } finally {
     // render() from loadEntries already redraws the form
   }
