@@ -475,7 +475,7 @@ function render(){
       <table>
         <thead>
           <tr>
-            <th>תאריך</th><th>לקוח</th><th>שעות</th><th>תעריף</th><th>סכום</th><th>הערות</th><th></th>
+            <th>תאריך</th><th>לקוח</th><th>התחלה</th><th>סיום</th><th>שעות</th><th>תעריף</th><th>סכום</th><th>הערות</th><th></th>
           </tr>
         </thead>
         <tbody>
@@ -487,6 +487,8 @@ function render(){
             <tr>
               <td class="num">${dateLabel}</td>
               <td>${e.client||'—'}</td>
+              <td class="num">${e.start||'—'}</td>
+              <td class="num">${e.end||'—'}</td>
               <td class="num">${h.toFixed(2)}</td>
               <td class="num">${e.rate ? '₪'+e.rate : '—'}</td>
               <td class="num">₪${amt.toFixed(0)}</td>
@@ -530,8 +532,10 @@ async function handleAdd(){
     } else {
       await addEntry({date, client, start, end, rate, notes});
     }
-  } finally {
-    // render() from loadEntries already redraws the form
+  } catch(e){
+    console.error(e);
+    alert('השמירה נכשלה: ' + (e.message || e) + '\n\nבדקי את חוקי ה-Rules ב-Firestore.');
+    btn.disabled = false; btn.textContent = editingId ? 'עדכן' : 'הוסף';
   }
 }
 </script>
